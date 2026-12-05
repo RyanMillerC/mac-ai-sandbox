@@ -21,7 +21,7 @@ cleanup() {
   tart delete "$vm"
 }
 trap cleanup EXIT
-plutil -replace macAddress -string "$mac" "$HOME/.tart/vms/$vm/config.json"
+plutil -replace macAddress -string "$mac" "${TART_HOME:-$HOME/.tart}/vms/$vm/config.json"
 
 tart run --no-graphics "$vm" &
 vm_pid=$!
