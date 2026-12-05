@@ -27,6 +27,9 @@ help:
 	@echo "make test                          - Repo self-checks (no VM needed)"
 
 deps:
+	brew tap openai/tools
+	# Homebrew trusts the formula named on install, but not softnet, which tart depends on.
+	brew trust --formula openai/tools/softnet
 	brew install ansible openai/tools/tart
 
 # ALLOWED_USERS: comma-separated phone numbers or emails allowed to message Hermes.
