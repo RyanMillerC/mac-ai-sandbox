@@ -16,12 +16,28 @@ The machine is named `cider`.
   `hermes.taco.moe` as `ryan` with passwordless sudo
 - Hermes already set up by `rhel-hermes-sandbox`
 - An Apple Account for the bridge (a separate one is safer)
+- An Ansible Vault password at `~/ansible/mac-ai-sandbox.pw` (or pass
+  `VAULT_PASS_FILE=<path>`), protecting `~/ansible/mac-ai-sandbox.yml` (or
+  `VAULT_FILE=<path>`)
+
+## Vault
+
+`make vault-edit` creates the file, then edits it:
+
+```yaml
+# Mac login. 12+ letters and digits, starting with a letter.
+cider_password: <mac-login>
+# BlueBubbles API. Letters and digits (it goes in URLs), starting with a letter.
+bluebubbles_password: <api-password>
+# Who may message Hermes, comma-separated: your numbers and iMessage emails.
+bluebubbles_allowed_users: "+15551234567,you@example.com"
+```
 
 ## Usage
 
 ```
 make deps
-make vault-init ALLOWED_USERS=+15551234567,you@example.com
+make vault-edit
 make vm-create     # unattended
                    # add DHCP reservation + DNS: cider.taco.moe, MAC 02:00:AB:1E:00:01
 make vm-start

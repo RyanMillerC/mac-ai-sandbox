@@ -13,12 +13,11 @@ VAULT := --vault-password-file ${VAULT_PASS_FILE}
 PLAYBOOK := CIDER_HOST=${CIDER_HOST} HERMES_HOST=${HERMES_HOST} ansible-playbook -i inventory/hosts.yml \
 	--private-key ${SSH_KEY} ${VAULT} -e @${VAULT_FILE}
 
-.PHONY: help deps vault-init vault-edit vm-create vm-start vm-stop vm-delete configure permissions verify test
+.PHONY: help deps vault-edit vm-create vm-start vm-stop vm-delete configure permissions verify test
 
 help:
 	@echo "make deps                          - Install Ansible and Tart (Homebrew)"
-	@echo "make vault-init ALLOWED_USERS=...  - Create the vault with random passwords"
-	@echo "make vault-edit                    - Edit the vault"
+	@echo "make vault-edit                    - Create or edit the Ansible Vault file"
 	@echo "make vm-create                     - Clone and lock down the macOS VM (24 GB download)"
 	@echo "make vm-start | vm-stop | vm-delete"
 	@echo "make configure                     - Configure the Mac and Hermes (idempotent)"
@@ -32,19 +31,9 @@ deps:
 	brew trust --formula openai/tools/softnet
 	brew install ansible openai/tools/tart
 
-# ALLOWED_USERS: comma-separated phone numbers or emails allowed to message Hermes.
-vault-init:
-	@test -n "${ALLOWED_USERS}" || { echo "Set ALLOWED_USERS=+15551234567,you@example.com"; exit 1; }
-	@test ! -e ${VAULT_FILE} || { echo "${VAULT_FILE} already exists"; exit 1; }
-	@mkdir -p $(dir ${VAULT_FILE}) $(dir ${VAULT_PASS_FILE})
-	@umask 077; test -e ${VAULT_PASS_FILE} || openssl rand -hex 24 > ${VAULT_PASS_FILE}
-	@umask 077; printf 'cider_password: ab%s\nbluebubbles_password: ab%s\nbluebubbles_allowed_users: "%s"\n' \
-		"$$(openssl rand -hex 12)" "$$(openssl rand -hex 16)" '${ALLOWED_USERS}' \
-		| ansible-vault encrypt ${VAULT} --output ${VAULT_FILE}
-	@echo "Created ${VAULT_FILE}"
-
+# "edit" cannot create a missing file, so the first run uses "create".
 vault-edit:
-	ansible-vault edit ${VAULT_FILE} ${VAULT}
+	ansible-vault $$(test -e ${VAULT_FILE} && echo edit || echo create) ${VAULT_FILE} ${VAULT}
 
 # Runs on Tart's private NAT; only vm-start puts the VM on the LAN. The fixed MAC
 # lets you give it a DHCP reservation.
