@@ -1,5 +1,5 @@
 ansible_user: admin
-ansible_become_password: "{{ apple_bridge_password }}"
+ansible_become_password: "{{ cider_password }}"
 ansible_python_interpreter: /usr/bin/python3
 # The VM gets a new host key on every rebuild. Hermes pins the key it is given.
 ansible_ssh_common_args: "-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ForwardAgent=no"

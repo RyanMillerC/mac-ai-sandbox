@@ -1,7 +1,7 @@
 - name: Read the Mac's SSH host key
   ansible.builtin.slurp:
     src: /etc/ssh/ssh_host_ed25519_key.pub
-  delegate_to: bridge
+  delegate_to: cider
   become: false
   register: mac_host_key
 
@@ -15,12 +15,12 @@
   block:
     - name: Create the SSH key for the bridge
       ansible.builtin.command:
-        argv: [ssh-keygen, -q, -t, ed25519, -N, "", -f, "{{ hermes_home }}/.ssh/apple_bridge"]
-        creates: "{{ hermes_home }}/.ssh/apple_bridge"
+        argv: [ssh-keygen, -q, -t, ed25519, -N, "", -f, "{{ hermes_home }}/.ssh/cider"]
+        creates: "{{ hermes_home }}/.ssh/cider"
 
     - name: Read the public key
       ansible.builtin.slurp:
-        src: "{{ hermes_home }}/.ssh/apple_bridge.pub"
+        src: "{{ hermes_home }}/.ssh/cider.pub"
       register: bridge_key
 
     - name: Share the public key with the Mac play
@@ -29,8 +29,8 @@
 
     - name: Pin the Mac's host key
       ansible.builtin.copy:
-        dest: "{{ hermes_home }}/.ssh/apple_bridge_known_hosts"
-        content: "{{ hostvars['bridge']['ansible_host'] }} {{ mac_host_key.content | b64decode }}"
+        dest: "{{ hermes_home }}/.ssh/cider_known_hosts"
+        content: "{{ hostvars['cider']['ansible_host'] }} {{ mac_host_key.content | b64decode }}"
         mode: "0600"
 
     - name: Create the command and skill directories
@@ -38,18 +38,18 @@
         path: "{{ hermes_home }}/{{ item }}"
         state: directory
         mode: "0755"
-      loop: [.local/bin, .hermes/skills/apple/apple-bridge]
+      loop: [.local/bin, .hermes/skills/apple/cider]
 
-    - name: Install the apple-bridge command
+    - name: Install the cider command
       ansible.builtin.template:
-        src: apple-bridge.j2
-        dest: "{{ hermes_home }}/.local/bin/apple-bridge"
+        src: cider.j2
+        dest: "{{ hermes_home }}/.local/bin/cider"
         mode: "0755"
 
     - name: Install the skill
       ansible.builtin.copy:
         src: SKILL.md
-        dest: "{{ hermes_home }}/.hermes/skills/apple/apple-bridge/SKILL.md"
+        dest: "{{ hermes_home }}/.hermes/skills/apple/cider/SKILL.md"
         mode: "0644"
 
     - name: Configure the BlueBubbles gateway
@@ -61,7 +61,7 @@
         mode: "0600"
       loop:
         - key: BLUEBUBBLES_SERVER_URL
-          value: "http://{{ hostvars['bridge']['ansible_host'] }}:{{ bluebubbles_port }}"
+          value: "http://{{ hostvars['cider']['ansible_host'] }}:{{ bluebubbles_port }}"
         - key: BLUEBUBBLES_PASSWORD
           value: "{{ bluebubbles_password }}"
         - key: BLUEBUBBLES_WEBHOOK_HOST
@@ -81,7 +81,7 @@
   vars:
     rule: >-
       rule family="ipv4"
-      source address="{{ hostvars['bridge']['ansible_facts']['default_ipv4']['address'] }}"
+      source address="{{ hostvars['cider']['ansible_facts']['default_ipv4']['address'] }}"
       port port="{{ hermes_webhook_port }}" protocol="tcp" accept
   loop: [[--permanent], []]
   register: firewall

@@ -22,7 +22,7 @@ def run(guest_says, password):
         key.write_text("ssh-ed25519 AAAA test\n")
         calls.touch()
         env = dict(os.environ, PATH=tmp + ":" + os.environ["PATH"], CALLS=str(calls),
-                   GUEST_SAYS=guest_says, BRIDGE_PASSWORD=password)
+                   GUEST_SAYS=guest_says, CIDER_PASSWORD=password)
         result = subprocess.run([SCRIPT, "vm", "image", "02:00:00:00:00:01", key],
                                 env=env, capture_output=True)
         return result.returncode, calls.read_text().split()

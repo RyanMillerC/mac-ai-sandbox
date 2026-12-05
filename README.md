@@ -1,7 +1,8 @@
-# apple-bridge
+# mac-ai-sandbox
 
 Gives Hermes Agent (on `hermes.taco.moe`) access to iMessage, Reminders and
 Notes through a Mac: a Tart VM for testing, a physical Mac later.
+The machine is named `cider`.
 
 - iMessage: [BlueBubbles](https://bluebubbles.app) on the Mac, Hermes's built-in gateway
 - Reminders (read/write), Notes (read-only): `remindctl` and `memo` over SSH
@@ -22,7 +23,7 @@ Notes through a Mac: a Tart VM for testing, a physical Mac later.
 make deps
 make vault-init ALLOWED_USERS=+15551234567,you@example.com
 make vm-create     # unattended
-                   # add DHCP reservation + DNS: apple-bridge.taco.moe, MAC 02:00:AB:1E:00:01
+                   # add DHCP reservation + DNS: cider.taco.moe, MAC 02:00:AB:1E:00:01
 make vm-start
 make configure
 # manual steps below, once
@@ -55,9 +56,9 @@ The account password is in the vault (`make vault-edit`).
 ## Physical Mac
 
 Skip the `vm-*` targets. During macOS setup create the user `admin` with the
-vault's `apple_bridge_password`, turn on Remote Login, add your public key to
+vault's `cider_password`, turn on Remote Login, add your public key to
 `~/.ssh/authorized_keys`, enable automatic login, disable screen lock and
-FileVault. Then `make configure BRIDGE_HOST=<name>` and the manual steps.
+FileVault. Then `make configure CIDER_HOST=<name>` and the manual steps.
 
 ## Security
 

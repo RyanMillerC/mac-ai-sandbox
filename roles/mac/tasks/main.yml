@@ -29,7 +29,7 @@
 - name: Allow SSH keys only
   become: true
   ansible.builtin.copy:
-    dest: /etc/ssh/sshd_config.d/000-apple-bridge.conf
+    dest: /etc/ssh/sshd_config.d/000-cider.conf
     content: |
       PasswordAuthentication no
       KbdInteractiveAuthentication no
@@ -72,19 +72,19 @@
     path: "{{ ansible_env.HOME }}/{{ item }}"
     state: directory
     mode: "0700"
-  loop: [.apple-bridge, Library/LaunchAgents]
+  loop: [.cider, Library/LaunchAgents]
 
 - name: Install the command wrapper
   ansible.builtin.copy:
     src: run
-    dest: "{{ ansible_env.HOME }}/.apple-bridge/run"
+    dest: "{{ ansible_env.HOME }}/.cider/run"
     mode: "0700"
 
 # The Homebrew cask is disabled (fails Gatekeeper), so use the pinned release.
 - name: Download BlueBubbles
   ansible.builtin.get_url:
     url: "https://github.com/BlueBubblesApp/bluebubbles-server/releases/download/v{{ bluebubbles_version }}/BlueBubbles-{{ bluebubbles_version }}-arm64-mac.zip"
-    dest: "{{ ansible_env.HOME }}/.apple-bridge/BlueBubbles-{{ bluebubbles_version }}.zip"
+    dest: "{{ ansible_env.HOME }}/.cider/BlueBubbles-{{ bluebubbles_version }}.zip"
     checksum: "sha256:{{ bluebubbles_sha256 }}"
     mode: "0600"
   register: bluebubbles_zip

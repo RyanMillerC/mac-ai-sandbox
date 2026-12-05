@@ -4,9 +4,9 @@
   become_user: "{{ hermes_user }}"
   gather_facts: true
   vars:
-    bridge: "{{ hostvars['bridge']['ansible_host'] }}"
+    bridge: "{{ hostvars['cider']['ansible_host'] }}"
     api: "http://{{ bridge }}:{{ bluebubbles_port }}/api/v1"
-    run: "{{ hermes_home }}/.local/bin/apple-bridge"
+    run: "{{ hermes_home }}/.local/bin/cider"
   tasks:
     - name: BlueBubbles answers
       ansible.builtin.uri:
@@ -25,7 +25,7 @@
 
     - name: Create a test reminder
       ansible.builtin.command:
-        argv: ["{{ run }}", remindctl, add, apple-bridge verify, --json]
+        argv: ["{{ run }}", remindctl, add, cider verify, --json]
       register: reminder
       changed_when: true
 

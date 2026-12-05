@@ -2,13 +2,13 @@
 # Clones the prebuilt macOS image and locks it down while it is still on Tart's
 # private NAT. The image ships with admin/admin and Gatekeeper off, so a VM that
 # fails here is deleted. (Ansible later turns off its passwordless sudo.)
-# Usage: BRIDGE_PASSWORD=... vm-create.sh <vm> <image> <mac> <ssh-public-key-file>
+# Usage: CIDER_PASSWORD=... vm-create.sh <vm> <image> <mac> <ssh-public-key-file>
 set -euo pipefail
 vm=$1 image=$2 mac=$3 pubkey_file=$4
 dir=$(cd "$(dirname "$0")" && pwd)
 
-[[ ${BRIDGE_PASSWORD:-} =~ ^[A-Za-z][A-Za-z0-9]{11,}$ ]] ||
-  { echo "apple_bridge_password: need 12+ letters and digits, starting with a letter" >&2; exit 1; }
+[[ ${CIDER_PASSWORD:-} =~ ^[A-Za-z][A-Za-z0-9]{11,}$ ]] ||
+  { echo "cider_password: need 12+ letters and digits, starting with a letter" >&2; exit 1; }
 pubkey=$(cat "$pubkey_file")
 if tart list --quiet | grep -qx "$vm"; then echo "VM $vm already exists" >&2; exit 1; fi
 
@@ -36,7 +36,7 @@ for _ in $(seq 60); do guest true 2>/dev/null && break; sleep 5; done
 
 # The script and the new password go over stdin, not the ssh command line.
 out=$({
-  printf 'new=%q\nkey=%q\n' "$BRIDGE_PASSWORD" "$pubkey"
+  printf 'new=%q\nkey=%q\n' "$CIDER_PASSWORD" "$pubkey"
   cat <<'REMOTE'
 set -eu
 mkdir -p -m 700 ~/.ssh
@@ -48,7 +48,7 @@ sudo sysadminctl -autologin set -userName admin -password "$new"
 sudo spctl --global-enable
 spctl --status | grep -q 'assessments enabled'
 printf 'PasswordAuthentication no\nKbdInteractiveAuthentication no\n' |
-  sudo tee /etc/ssh/sshd_config.d/000-apple-bridge.conf >/dev/null
+  sudo tee /etc/ssh/sshd_config.d/000-cider.conf >/dev/null
 echo LOCKED-DOWN
 sudo shutdown -h now
 REMOTE

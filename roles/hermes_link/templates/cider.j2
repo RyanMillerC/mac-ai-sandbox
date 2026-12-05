@@ -4,8 +4,8 @@ import os
 import shlex
 import sys
 
-os.execvp("ssh", ["ssh", "-i", "{{ hermes_home }}/.ssh/apple_bridge",
+os.execvp("ssh", ["ssh", "-i", "{{ hermes_home }}/.ssh/cider",
                   "-o", "IdentitiesOnly=yes", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10",
-                  "-o", "UserKnownHostsFile={{ hermes_home }}/.ssh/apple_bridge_known_hosts",
-                  "{{ hostvars['bridge']['ansible_user'] }}@{{ hostvars['bridge']['ansible_host'] }}",
+                  "-o", "UserKnownHostsFile={{ hermes_home }}/.ssh/cider_known_hosts",
+                  "{{ hostvars['cider']['ansible_user'] }}@{{ hostvars['cider']['ansible_host'] }}",
                   shlex.join(sys.argv[1:])])

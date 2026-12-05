@@ -8,7 +8,7 @@
   tasks:
     - name: Touch Reminders and Notes
       ansible.builtin.command:
-        argv: "{{ ['timeout', '90', hermes_home ~ '/.local/bin/apple-bridge'] + item }}"
+        argv: "{{ ['timeout', '90', hermes_home ~ '/.local/bin/cider'] + item }}"
       loop:
         - [remindctl, authorize]
         - [remindctl, status]

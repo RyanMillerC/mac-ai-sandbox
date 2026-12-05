@@ -14,7 +14,7 @@
   tasks:
     - name: Authorize the Hermes key with a forced command
       vars:
-        forced: /Users/{{ ansible_user }}/.apple-bridge/run
+        forced: /Users/{{ ansible_user }}/.cider/run
       ansible.builtin.lineinfile:
         path: "/Users/{{ ansible_user }}/.ssh/authorized_keys"
         regexp: 'command="{{ forced | regex_escape }}"'

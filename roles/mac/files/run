@@ -36,7 +36,7 @@ def parse(command):
 if __name__ == "__main__":
     args = parse(os.environ.get("SSH_ORIGINAL_COMMAND", ""))
     if args is None:
-        print("apple-bridge: command not allowed", file=sys.stderr)
+        print("cider: command not allowed", file=sys.stderr)
         sys.exit(126)
     os.environ["PATH"] = BIN + ":/usr/bin:/bin"
     os.environ.setdefault("LANG", "en_US.UTF-8")
