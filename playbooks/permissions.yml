@@ -1,0 +1,25 @@
+# Runs each tool once through the same SSH path Hermes uses, so macOS asks for
+# access. Click Allow in the VM window, then run this again.
+- name: Trigger the macOS privacy prompts
+  hosts: hermes_hosts
+  become: true
+  become_user: "{{ hermes_user }}"
+  gather_facts: false
+  tasks:
+    - name: Touch Reminders and Notes
+      ansible.builtin.command:
+        argv: "{{ ['timeout', '90', hermes_home ~ '/.local/bin/apple-bridge'] + item }}"
+      loop:
+        - [remindctl, authorize]
+        - [remindctl, status]
+        - [memo, notes, -fl]
+      changed_when: false
+      failed_when: false
+      register: prompts
+
+    - name: Show the results
+      ansible.builtin.debug:
+        msg: "{{ item.item | join(' ') }}: rc={{ item.rc }} {{ item.stdout }} {{ item.stderr }}"
+      loop: "{{ prompts.results }}"
+      loop_control:
+        label: "{{ item.item | join(' ') }}"

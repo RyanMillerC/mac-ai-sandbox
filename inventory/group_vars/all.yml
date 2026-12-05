@@ -1,0 +1,7 @@
+# Overridden by the vault file the Makefile passes with -e.
+apple_bridge_password: REPLACED_BY_ANSIBLE_VAULT
+bluebubbles_password: REPLACED_BY_ANSIBLE_VAULT
+bluebubbles_allowed_users: REPLACED_BY_ANSIBLE_VAULT
+
+bluebubbles_port: 1234
+hermes_webhook_port: 8645

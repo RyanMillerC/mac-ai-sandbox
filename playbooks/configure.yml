@@ -1,0 +1,22 @@
+- name: Configure the Mac
+  hosts: mac
+  gather_facts: false
+  roles: [mac]
+
+- name: Connect Hermes to the Mac
+  hosts: hermes_hosts
+  become: true
+  roles: [hermes_link]
+
+- name: Allow Hermes to run the Reminders and Notes commands, and nothing else
+  hosts: mac
+  gather_facts: false
+  tasks:
+    - name: Authorize the Hermes key with a forced command
+      vars:
+        forced: /Users/{{ ansible_user }}/.apple-bridge/run
+      ansible.builtin.lineinfile:
+        path: "/Users/{{ ansible_user }}/.ssh/authorized_keys"
+        regexp: 'command="{{ forced | regex_escape }}"'
+        line: 'restrict,command="{{ forced }}" {{ hostvars["hermes"]["hermes_public_key"] }}'
+        mode: "0600"

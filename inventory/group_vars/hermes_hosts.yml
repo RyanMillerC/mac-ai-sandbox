@@ -1,0 +1,4 @@
+ansible_user: ryan
+ansible_ssh_common_args: "-o ForwardAgent=no -o StrictHostKeyChecking=accept-new"
+hermes_user: hermes
+hermes_home: "/home/{{ hermes_user }}"

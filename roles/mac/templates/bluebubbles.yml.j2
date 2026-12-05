@@ -1,0 +1,8 @@
+# Managed by Ansible. BlueBubbles copies these into its database at startup.
+password: "{{ bluebubbles_password }}"
+socket_port: {{ bluebubbles_port }}
+proxy_service: "lan-url"
+tutorial_is_done: true
+check_for_updates: false
+# Hermes registers a webhook on a LAN address; BlueBubbles refuses that by default.
+webhook_api_allow_private_addresses: true

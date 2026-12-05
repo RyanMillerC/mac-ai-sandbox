@@ -1,0 +1,11 @@
+#!/usr/bin/python3
+# Managed by Ansible. Runs one allowed command on the Apple bridge Mac.
+import os
+import shlex
+import sys
+
+os.execvp("ssh", ["ssh", "-i", "{{ hermes_home }}/.ssh/apple_bridge",
+                  "-o", "IdentitiesOnly=yes", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10",
+                  "-o", "UserKnownHostsFile={{ hermes_home }}/.ssh/apple_bridge_known_hosts",
+                  "{{ hostvars['bridge']['ansible_user'] }}@{{ hostvars['bridge']['ansible_host'] }}",
+                  shlex.join(sys.argv[1:])])

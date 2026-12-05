@@ -1,0 +1,53 @@
+- name: Verify the bridge from the Hermes host
+  hosts: hermes_hosts
+  become: true
+  become_user: "{{ hermes_user }}"
+  gather_facts: true
+  vars:
+    bridge: "{{ hostvars['bridge']['ansible_host'] }}"
+    api: "http://{{ bridge }}:{{ bluebubbles_port }}/api/v1"
+    run: "{{ hermes_home }}/.local/bin/apple-bridge"
+  tasks:
+    - name: BlueBubbles answers
+      ansible.builtin.uri:
+        url: "{{ api }}/ping?password={{ bluebubbles_password }}"
+      no_log: true
+
+    - name: Read the registered webhooks
+      ansible.builtin.uri:
+        url: "{{ api }}/webhook?password={{ bluebubbles_password }}"
+      register: webhooks
+      no_log: true
+      # The gateway registers a few seconds after it starts.
+      until: webhooks.status == 200 and (':' ~ hermes_webhook_port) in (webhooks.json.data | map(attribute='url') | join(' '))
+      retries: 12
+      delay: 5
+
+    - name: Create a test reminder
+      ansible.builtin.command:
+        argv: ["{{ run }}", remindctl, add, apple-bridge verify, --json]
+      register: reminder
+      changed_when: true
+
+    - name: Delete the test reminder
+      ansible.builtin.command:
+        argv: ["{{ run }}", remindctl, delete, "{{ (reminder.stdout | from_json).id }}", --force]
+      changed_when: true
+
+    - name: Notes can be listed
+      ansible.builtin.command:
+        argv: ["{{ run }}", memo, notes, -fl]
+      changed_when: false
+
+    - name: Other commands are refused
+      ansible.builtin.command:
+        argv: ["{{ run }}", id]
+      register: refused
+      changed_when: false
+      failed_when: refused.rc != 126
+
+    - name: Report
+      ansible.builtin.debug:
+        msg: >-
+          Passed. Not covered: iMessage delivery. Send a message to the bridge's
+          Apple Account from an allowed number and check that Hermes replies.

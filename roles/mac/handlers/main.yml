@@ -1,0 +1,5 @@
+- name: Restart BlueBubbles
+  ansible.builtin.command: "launchctl kickstart -k gui/{{ ansible_user_uid }}/moe.taco.bluebubbles"
+  register: kickstart
+  # 113: not loaded yet, the load task starts it.
+  failed_when: kickstart.rc not in [0, 113]

@@ -1,0 +1,123 @@
+- name: Wait for SSH
+  ansible.builtin.wait_for:
+    host: "{{ ansible_host }}"
+    port: 22
+    timeout: 600
+  delegate_to: localhost
+
+# raw: a fresh Mac has no Python until the Command Line Tools are installed.
+- name: Install the Command Line Tools
+  become: true
+  ansible.builtin.raw: |
+    xcode-select -p >/dev/null 2>&1 && exit 0
+    touch /tmp/.com.apple.dt.CommandLineTools.installondemand.in-progress
+    label=$(softwareupdate -l | sed -n 's/^.*Label: \(Command Line Tools.*\)/\1/p' | sort -V | tail -n 1)
+    softwareupdate -i "$label" && xcode-select -p && echo INSTALLED
+  register: clt
+  changed_when: "'INSTALLED' in clt.stdout"
+
+- name: Gather facts
+  ansible.builtin.setup:
+
+# The VM image ships with this; Ansible uses the become password instead.
+- name: Turn off passwordless sudo
+  become: true
+  ansible.builtin.file:
+    path: /etc/sudoers.d/admin-nopasswd
+    state: absent
+
+- name: Allow SSH keys only
+  become: true
+  ansible.builtin.copy:
+    dest: /etc/ssh/sshd_config.d/000-apple-bridge.conf
+    content: |
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+    mode: "0644"
+
+- name: Read the power settings
+  ansible.builtin.command: pmset -g custom
+  register: power
+  changed_when: false
+
+- name: Never sleep
+  become: true
+  ansible.builtin.command: pmset -a sleep 0
+  when: power.stdout is search('(?m)^ sleep\s+[1-9]')
+
+- name: Create the Homebrew directory
+  become: true
+  ansible.builtin.file:
+    path: /opt/homebrew
+    state: directory
+    owner: "{{ ansible_user }}"
+    group: admin
+
+- name: Install Homebrew
+  ansible.builtin.command:
+    argv: [git, clone, "https://github.com/Homebrew/brew", /opt/homebrew]
+    creates: /opt/homebrew/bin/brew
+
+# A fully qualified name trusts only that formula, not the whole tap.
+- name: Install remindctl and memo
+  ansible.builtin.command:
+    argv: [/opt/homebrew/bin/brew, install, "{{ item.formula }}"]
+    creates: "/opt/homebrew/bin/{{ item.bin }}"
+  loop:
+    - { formula: steipete/tap/remindctl, bin: remindctl }
+    - { formula: antoniorodr/memo/memo, bin: memo }
+
+- name: Create the bridge directories
+  ansible.builtin.file:
+    path: "{{ ansible_env.HOME }}/{{ item }}"
+    state: directory
+    mode: "0700"
+  loop: [.apple-bridge, Library/LaunchAgents]
+
+- name: Install the command wrapper
+  ansible.builtin.copy:
+    src: run
+    dest: "{{ ansible_env.HOME }}/.apple-bridge/run"
+    mode: "0700"
+
+# The Homebrew cask is disabled (fails Gatekeeper), so use the pinned release.
+- name: Download BlueBubbles
+  ansible.builtin.get_url:
+    url: "https://github.com/BlueBubblesApp/bluebubbles-server/releases/download/v{{ bluebubbles_version }}/BlueBubbles-{{ bluebubbles_version }}-arm64-mac.zip"
+    dest: "{{ ansible_env.HOME }}/.apple-bridge/BlueBubbles-{{ bluebubbles_version }}.zip"
+    checksum: "sha256:{{ bluebubbles_sha256 }}"
+    mode: "0600"
+  register: bluebubbles_zip
+
+- name: Install BlueBubbles
+  become: true
+  ansible.builtin.command:
+    argv: [ditto, -x, -k, "{{ bluebubbles_zip.dest }}", /Applications]
+  when: bluebubbles_zip is changed
+  notify: Restart BlueBubbles
+
+- name: Configure BlueBubbles
+  ansible.builtin.template:
+    src: bluebubbles.yml.j2
+    dest: "{{ ansible_env.HOME }}/bluebubbles.yml"
+    mode: "0600"
+  no_log: true
+  notify: Restart BlueBubbles
+
+- name: Install the BlueBubbles LaunchAgent
+  ansible.builtin.template:
+    src: bluebubbles.plist.j2
+    dest: "{{ ansible_env.HOME }}/Library/LaunchAgents/moe.taco.bluebubbles.plist"
+    mode: "0644"
+
+- name: Check whether the LaunchAgent is loaded
+  ansible.builtin.command: "launchctl print gui/{{ ansible_user_uid }}/moe.taco.bluebubbles"
+  register: agent
+  changed_when: false
+  failed_when: false
+
+- name: Load the LaunchAgent
+  ansible.builtin.command: >-
+    launchctl bootstrap gui/{{ ansible_user_uid }}
+    {{ ansible_env.HOME }}/Library/LaunchAgents/moe.taco.bluebubbles.plist
+  when: agent.rc != 0

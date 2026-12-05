@@ -1,0 +1,43 @@
+#!/usr/bin/python3
+"""SSH forced command: the only things the Hermes key can run on this Mac."""
+import os
+import shlex
+import sys
+
+BIN = "/opt/homebrew/bin/"
+# Not allowed: "export" and "open" (files and apps on the Mac).
+REMINDCTL = {"today", "tomorrow", "week", "overdue", "upcoming", "completed", "all", "show",
+             "list", "search", "info", "add", "edit", "complete", "delete", "status", "authorize"}
+
+
+def parse(command):
+    """Return the argv to execute, or None to refuse."""
+    try:
+        argv = shlex.split(command)
+    except ValueError:
+        return None
+    if argv[:1] == ["remindctl"] and (len(argv) == 1 or argv[1] in REMINDCTL):
+        return [BIN + "remindctl"] + argv[1:]
+    # Notes are read-only: memo's write options open an editor or prompt.
+    if argv[:2] == ["memo", "notes"]:
+        rest = iter(argv[2:])
+        for arg in rest:
+            if arg in ("-fl", "--flist", "-nc", "--no-cache"):
+                continue
+            if arg in ("-f", "--folder") and next(rest, None) is not None:
+                continue
+            if arg in ("-v", "--view") and next(rest, "").isdigit():
+                continue
+            return None
+        return [BIN + "memo"] + argv[1:]
+    return None
+
+
+if __name__ == "__main__":
+    args = parse(os.environ.get("SSH_ORIGINAL_COMMAND", ""))
+    if args is None:
+        print("apple-bridge: command not allowed", file=sys.stderr)
+        sys.exit(126)
+    os.environ["PATH"] = BIN + ":/usr/bin:/bin"
+    os.environ.setdefault("LANG", "en_US.UTF-8")
+    os.execv(args[0], args)
