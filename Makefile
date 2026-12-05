@@ -1,5 +1,4 @@
 CIDER_HOST ?= cider.taco.moe
-HERMES_HOST ?= hermes.taco.moe
 VM ?= cider
 # Pinned: Cirrus Labs vanilla Tahoe, uploaded 2026-08-18. SIP is on in this variant.
 IMAGE ?= ghcr.io/cirruslabs/macos-tahoe-vanilla@sha256:eeec54bfe1f076e27786c5d92b89187a05b1d109b5071eb2dcdf02d596e34640
@@ -10,7 +9,7 @@ VAULT_PASS_FILE ?= ${HOME}/ansible/mac-ai-sandbox.pw
 VAULT_FILE ?= ${HOME}/ansible/mac-ai-sandbox.yml
 
 VAULT := --vault-password-file ${VAULT_PASS_FILE}
-PLAYBOOK := CIDER_HOST=${CIDER_HOST} HERMES_HOST=${HERMES_HOST} ansible-playbook -i inventory/hosts.yml \
+PLAYBOOK := CIDER_HOST=${CIDER_HOST} ansible-playbook -i inventory/hosts.yml \
 	--private-key ${SSH_KEY} ${VAULT} -e @${VAULT_FILE}
 
 .PHONY: help deps vault-edit vm-create vm-start vm-stop vm-delete configure permissions verify test
@@ -20,7 +19,7 @@ help:
 	@echo "make vault-edit                    - Create or edit the Ansible Vault file"
 	@echo "make vm-create                     - Clone and lock down the macOS VM (24 GB download)"
 	@echo "make vm-start | vm-stop | vm-delete"
-	@echo "make configure                     - Configure the Mac and Hermes (idempotent)"
+	@echo "make configure                     - Configure the Mac (idempotent)"
 	@echo "make permissions                   - Trigger the macOS privacy prompts"
 	@echo "make verify                        - End-to-end checks"
 	@echo "make test                          - Repo self-checks (no VM needed)"

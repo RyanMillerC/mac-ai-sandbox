@@ -1,47 +1,42 @@
-- name: Verify the bridge from the Hermes host
-  hosts: hermes_hosts
-  become: true
-  become_user: "{{ hermes_user }}"
-  gather_facts: true
+- name: Verify the Mac
+  hosts: mac
+  gather_facts: false
   vars:
-    bridge: "{{ hostvars['cider']['ansible_host'] }}"
-    api: "http://{{ bridge }}:{{ bluebubbles_port }}/api/v1"
-    run: "{{ hermes_home }}/.local/bin/cider"
+    run: "/Users/{{ ansible_user }}/.cider/run"
   tasks:
-    - name: BlueBubbles answers
+    - name: BlueBubbles answers over the network
       ansible.builtin.uri:
-        url: "{{ api }}/ping?password={{ bluebubbles_password }}"
-      no_log: true
-
-    - name: Read the registered webhooks
-      ansible.builtin.uri:
-        url: "{{ api }}/webhook?password={{ bluebubbles_password }}"
-      register: webhooks
-      no_log: true
-      # The gateway registers a few seconds after it starts.
-      until: webhooks.status == 200 and (':' ~ hermes_webhook_port) in (webhooks.json.data | map(attribute='url') | join(' '))
+        url: "http://{{ ansible_host }}:{{ bluebubbles_port }}/api/v1/ping?password={{ bluebubbles_password }}"
+      delegate_to: localhost
+      register: ping
+      until: ping is succeeded
       retries: 12
       delay: 5
+      no_log: true
 
     - name: Create a test reminder
-      ansible.builtin.command:
-        argv: ["{{ run }}", remindctl, add, cider verify, --json]
+      ansible.builtin.command: "{{ run }}"
+      environment:
+        SSH_ORIGINAL_COMMAND: remindctl add 'cider verify' --json
       register: reminder
       changed_when: true
 
     - name: Delete the test reminder
-      ansible.builtin.command:
-        argv: ["{{ run }}", remindctl, delete, "{{ (reminder.stdout | from_json).id }}", --force]
+      ansible.builtin.command: "{{ run }}"
+      environment:
+        SSH_ORIGINAL_COMMAND: "remindctl delete {{ (reminder.stdout | from_json).id }} --force"
       changed_when: true
 
     - name: Notes can be listed
-      ansible.builtin.command:
-        argv: ["{{ run }}", memo, notes, -fl]
+      ansible.builtin.command: "{{ run }}"
+      environment:
+        SSH_ORIGINAL_COMMAND: memo notes -fl
       changed_when: false
 
     - name: Other commands are refused
-      ansible.builtin.command:
-        argv: ["{{ run }}", id]
+      ansible.builtin.command: "{{ run }}"
+      environment:
+        SSH_ORIGINAL_COMMAND: id
       register: refused
       changed_when: false
       failed_when: refused.rc != 126
@@ -49,5 +44,5 @@
     - name: Report
       ansible.builtin.debug:
         msg: >-
-          Passed. Not covered: iMessage delivery. Send a message to the bridge's
-          Apple Account from an allowed number and check that Hermes replies.
+          Passed. Not covered: iMessage delivery. Send a message to this Mac's
+          Apple Account and check that it arrives.

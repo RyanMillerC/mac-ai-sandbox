@@ -80,6 +80,16 @@
     dest: "{{ ansible_env.HOME }}/.cider/run"
     mode: "0700"
 
+- name: Allow the Hermes key to run the wrapper, and nothing else
+  vars:
+    forced: "{{ ansible_env.HOME }}/.cider/run"
+  ansible.builtin.lineinfile:
+    path: "{{ ansible_env.HOME }}/.ssh/authorized_keys"
+    regexp: 'command="{{ forced | regex_escape }}"'
+    line: 'restrict,command="{{ forced }}" {{ hermes_ssh_public_key | trim }}'
+    mode: "0600"
+  when: hermes_ssh_public_key | length > 0
+
 # The Homebrew cask is disabled (fails Gatekeeper), so use the pinned release.
 - name: Download BlueBubbles
   ansible.builtin.get_url:

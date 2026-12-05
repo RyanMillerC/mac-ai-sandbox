@@ -1,10 +1,11 @@
 # mac-ai-sandbox
 
-Gives Hermes Agent (on `hermes.taco.moe`) access to iMessage, Reminders and
-Notes through a Mac: a Tart VM for testing, a physical Mac later.
-The machine is named `cider`.
+Sets up a Mac that exposes iMessage, Reminders and Notes to Hermes Agent: a
+Tart VM for testing, a physical Mac later. The machine is named `cider`.
 
-- iMessage: [BlueBubbles](https://bluebubbles.app) on the Mac, Hermes's built-in gateway
+This repo configures the Mac only. It never logs in to the Hermes host.
+
+- iMessage: [BlueBubbles](https://bluebubbles.app) server
 - Reminders (read/write), Notes (read-only): `remindctl` and `memo` over SSH
 
 **Status: never run on a Mac.** Only `make test` has run.
@@ -12,9 +13,7 @@ The machine is named `cider`.
 ## Prerequisites
 
 - Apple silicon Mac, macOS 26 or newer, Homebrew, about 80 GB free (24 GB download)
-- `~/.ssh/id_ed25519` (or `SSH_KEY=...`) that can also log in to
-  `hermes.taco.moe` as `ryan` with passwordless sudo
-- Hermes already set up by `rhel-hermes-sandbox`
+- `~/.ssh/id_ed25519` (or `SSH_KEY=...`)
 - An Apple Account for the bridge (a separate one is safer)
 - An Ansible Vault password at `~/ansible/mac-ai-sandbox.pw` (or pass
   `VAULT_PASS_FILE=<path>`), protecting `~/ansible/mac-ai-sandbox.yml` (or
@@ -29,8 +28,8 @@ The machine is named `cider`.
 cider_password: <mac-login>
 # BlueBubbles API. Letters and digits (it goes in URLs), starting with a letter.
 bluebubbles_password: <api-password>
-# Who may message Hermes, comma-separated: your numbers and iMessage emails.
-bluebubbles_allowed_users: "+15551234567,you@example.com"
+# Optional: Hermes's SSH public key, for Reminders and Notes.
+hermes_ssh_public_key: "ssh-ed25519 AAAA... hermes"
 ```
 
 ## Usage
@@ -69,6 +68,19 @@ Apple requires a person for these. Do them in the VM window.
 
 The account password is in the vault (`make vault-edit`).
 
+## Connecting Hermes
+
+Do this on the Hermes host yourself.
+
+- iMessage: set `BLUEBUBBLES_SERVER_URL=http://cider.taco.moe:1234`,
+  `BLUEBUBBLES_PASSWORD`, `BLUEBUBBLES_WEBHOOK_HOST` (the Hermes host's LAN IP)
+  and `BLUEBUBBLES_ALLOWED_USERS`
+  ([Hermes docs](https://hermes-agent.nousresearch.com/docs/user-guide/messaging/bluebubbles)).
+  `cider` must be able to reach the webhook port, 8645.
+- Reminders and Notes: create an SSH key there, put its public half in the vault
+  as `hermes_ssh_public_key`, run `make configure`, then use
+  `ssh admin@cider.taco.moe remindctl today`.
+
 ## Physical Mac
 
 Skip the `vm-*` targets. During macOS setup create the user `admin` with the
@@ -80,7 +92,7 @@ FileVault. Then `make configure CIDER_HOST=<name>` and the manual steps.
 
 - Hermes can read and send iMessages, and read and change reminders. It holds
   the BlueBubbles password, which gives full API access to Messages.
-- Its SSH key runs only the commands allowed in `roles/mac/files/run`.
+- The Hermes SSH key runs only the commands allowed in `roles/mac/files/run`.
 - BlueBubbles is plain HTTP, with the password in URLs. Keep it on a trusted LAN.
 - BlueBubbles is allowed to send webhooks to LAN addresses (Hermes needs it).
 - The VM disk comes from a third party (Cirrus Labs). It has Screen Sharing and
