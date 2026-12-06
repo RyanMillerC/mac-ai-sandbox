@@ -30,7 +30,7 @@ This repo configures the Mac only. It never logs in to the Hermes host.
 cider_password: <mac-login>
 # BlueBubbles API. Letters and digits (it goes in URLs), starting with a letter.
 bluebubbles_password: <api-password>
-# Your SSH public key (the one line from `cat ~/.ssh/id_rsa.pub`), unquoted.
+# Your SSH public key (the one line from `cat ~/.ssh/id_rsa.pub`), quoted or not.
 cider_ssh_public_key: <public-key>
 # Optional: Hermes's SSH public key, for Reminders and Notes.
 hermes_ssh_public_key: "ssh-ed25519 AAAA... hermes"

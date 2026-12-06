@@ -32,6 +32,9 @@ def run_vm_create(guest_says, password=VALID_PASSWORD, public_key=VALID_PUBLIC_K
 
 exit_code, calls = run_vm_create("LOCKED-DOWN")
 assert exit_code == 0 and "delete" not in calls and "set" in calls, (exit_code, calls)
+for quoted_key in ['"' + VALID_PUBLIC_KEY + '"', "'" + VALID_PUBLIC_KEY + "'"]:
+    exit_code, calls = run_vm_create("LOCKED-DOWN", public_key=quoted_key)
+    assert exit_code == 0, (quoted_key, exit_code, calls)
 exit_code, calls = run_vm_create("broken")
 assert exit_code != 0 and "delete" in calls, (exit_code, calls)
 for bad_input in [{"password": "admin"}, {"public_key": "not a key"}, {"public_key": ""}]:

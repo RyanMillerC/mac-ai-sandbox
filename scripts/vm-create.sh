@@ -10,8 +10,10 @@ script_dir=$(cd "$(dirname "$0")" && pwd)
 [[ ${CIDER_PASSWORD:-} =~ ^[A-Za-z][A-Za-z0-9]{11,}$ ]] ||
   { echo "cider_password: need 12+ letters and digits, starting with a letter" >&2; exit 1; }
 ssh_public_key=${CIDER_SSH_PUBLIC_KEY:-}
+# The vault line is YAML, so the value may be quoted; a public key has no quotes.
+ssh_public_key=${ssh_public_key//[\"\']/}
 [[ $ssh_public_key =~ ^(ssh-ed25519|ssh-rsa|ecdsa-sha2-nistp[0-9]+)\ [A-Za-z0-9+/=]+ ]] ||
-  { echo "cider_ssh_public_key: not an SSH public key (one line, unquoted)" >&2; exit 1; }
+  { echo "cider_ssh_public_key: not an SSH public key (one line)" >&2; exit 1; }
 if tart list --quiet | grep -qx "$vm_name"; then echo "VM $vm_name already exists" >&2; exit 1; fi
 
 tart clone "$image" "$vm_name"
