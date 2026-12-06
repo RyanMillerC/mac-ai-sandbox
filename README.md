@@ -13,7 +13,8 @@ This repo configures the Mac only. It never logs in to the Hermes host.
 ## Prerequisites
 
 - Apple silicon Mac, macOS 26 or newer, Homebrew, about 80 GB free (24 GB download)
-- `~/.ssh/id_ed25519` (or `SSH_KEY=...`)
+- An SSH key, `~/.ssh/id_ed25519` or `~/.ssh/id_rsa` (or `SSH_KEY=<private key path>`).
+  If it has a passphrase, load it with `ssh-add` first.
 - An Apple Account for the bridge (a separate one is safer)
 - An Ansible Vault password at `~/ansible/mac-ai-sandbox.pw` (or pass
   `VAULT_PASS_FILE=<path>`), protecting `~/ansible/mac-ai-sandbox.yml` (or
