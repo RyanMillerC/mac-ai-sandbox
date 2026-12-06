@@ -13,8 +13,9 @@ This repo configures the Mac only. It never logs in to the Hermes host.
 ## Prerequisites
 
 - Apple silicon Mac, macOS 26 or newer, Homebrew, about 80 GB free (24 GB download)
-- An SSH key, `~/.ssh/id_ed25519` or `~/.ssh/id_rsa` (or `SSH_KEY=<private key path>`).
-  If it has a passphrase, load it with `ssh-add` first.
+- An SSH key pair that your SSH agent or `ssh` normally uses. The repo never
+  reads key files: you put the public key in the vault. If the private key has a
+  passphrase, load it with `ssh-add` first.
 - An Apple Account for the bridge (a separate one is safer)
 - An Ansible Vault password at `~/ansible/mac-ai-sandbox.pw` (or pass
   `VAULT_PASS_FILE=<path>`), protecting `~/ansible/mac-ai-sandbox.yml` (or
@@ -29,6 +30,8 @@ This repo configures the Mac only. It never logs in to the Hermes host.
 cider_password: <mac-login>
 # BlueBubbles API. Letters and digits (it goes in URLs), starting with a letter.
 bluebubbles_password: <api-password>
+# Your SSH public key (the one line from `cat ~/.ssh/id_rsa.pub`), unquoted.
+cider_ssh_public_key: <public-key>
 # Optional: Hermes's SSH public key, for Reminders and Notes.
 hermes_ssh_public_key: "ssh-ed25519 AAAA... hermes"
 ```
@@ -85,8 +88,8 @@ Do this on the Hermes host yourself.
 ## Physical Mac
 
 Skip the `vm-*` targets. During macOS setup create the user `admin` with the
-vault's `cider_password`, turn on Remote Login, add your public key to
-`~/.ssh/authorized_keys`, enable automatic login, disable screen lock and
+vault's `cider_password`, turn on Remote Login, add the vault's
+`cider_ssh_public_key` to `~/.ssh/authorized_keys`, enable automatic login, disable screen lock and
 FileVault. Then `make configure CIDER_HOST=<name>` and the manual steps.
 
 ## Security

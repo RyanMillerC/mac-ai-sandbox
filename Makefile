@@ -4,14 +4,12 @@ VM ?= cider
 IMAGE ?= ghcr.io/cirruslabs/macos-tahoe-vanilla@sha256:eeec54bfe1f076e27786c5d92b89187a05b1d109b5071eb2dcdf02d596e34640
 VM_MAC ?= 02:00:AB:1E:00:01
 IFACE ?= $(shell route -n get default 2>/dev/null | awk '/interface:/{print $$2}')
-# The first of these that exists. Override with SSH_KEY=<private key path>.
-SSH_KEY ?= $(firstword $(wildcard ${HOME}/.ssh/id_ed25519 ${HOME}/.ssh/id_rsa) ${HOME}/.ssh/id_ed25519)
 VAULT_PASS_FILE ?= ${HOME}/ansible/mac-ai-sandbox.pw
 VAULT_FILE ?= ${HOME}/ansible/mac-ai-sandbox.yml
 
 VAULT := --vault-password-file ${VAULT_PASS_FILE}
 PLAYBOOK := CIDER_HOST=${CIDER_HOST} ansible-playbook -i inventory/hosts.yml \
-	--private-key ${SSH_KEY} ${VAULT} -e @${VAULT_FILE}
+	${VAULT} -e @${VAULT_FILE}
 
 .PHONY: help deps vault-edit vm-create vm-start vm-stop vm-delete configure permissions verify test
 
@@ -38,13 +36,15 @@ vault-edit:
 # Runs on Tart's private NAT; only vm-start puts the VM on the LAN. The fixed MAC
 # lets you give it a DHCP reservation.
 vm-create:
-	@CIDER_PASSWORD="$$(ansible-vault view ${VAULT_FILE} ${VAULT} | sed -n 's/^cider_password: *//p')" \
-		scripts/vm-create.sh '${VM}' '${IMAGE}' '${VM_MAC}' '${SSH_KEY}.pub'
+	@vault_text="$$(ansible-vault view ${VAULT_FILE} ${VAULT})"; \
+	CIDER_PASSWORD="$$(echo "$$vault_text" | sed -n 's/^cider_password: *//p')" \
+	CIDER_SSH_PUBLIC_KEY="$$(echo "$$vault_text" | sed -n 's/^cider_ssh_public_key: *//p')" \
+		scripts/vm-create.sh '${VM}' '${IMAGE}' '${VM_MAC}'
 	@echo "Reserve an address for ${CIDER_HOST}, MAC ${VM_MAC}, then: make vm-start"
 
 # Opens a window: you need it for the Apple Account sign-in and privacy prompts.
 vm-start:
-	nohup tart run --net-bridged='${IFACE}' '${VM}' > /tmp/${VM}.log 2>&1 &
+	nohup tart run --net-bridged='${IFACE}' '${VM}' > ${VM}.log 2>&1 &
 
 vm-stop:
 	tart stop '${VM}'
