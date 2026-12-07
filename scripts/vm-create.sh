@@ -38,9 +38,14 @@ run_in_guest() {
 }
 for _ in $(seq 60); do run_in_guest true 2>/dev/null && break; sleep 5; done
 
+# sysadminctl cannot save the auto-login password over SSH (error 22), and the image
+# already names admin as the auto-login user, so only its saved password is replaced.
+auto_login_secret=$(printf %s "$CIDER_PASSWORD" | "$script_dir/kcpassword" | base64)
+
 # The script and the new password go over stdin, not the ssh command line.
 guest_output=$({
-  printf 'new_password=%q\nssh_public_key=%q\n' "$CIDER_PASSWORD" "$ssh_public_key"
+  printf 'new_password=%q\nssh_public_key=%q\nauto_login_secret=%q\n' \
+    "$CIDER_PASSWORD" "$ssh_public_key" "$auto_login_secret"
   cat <<'REMOTE'
 set -eu
 mkdir -p -m 700 ~/.ssh
@@ -48,7 +53,8 @@ echo "$ssh_public_key" > ~/.ssh/authorized_keys
 chmod 600 ~/.ssh/authorized_keys
 dscl . -passwd /Users/admin admin "$new_password"
 security set-keychain-password -o admin -p "$new_password" ~/Library/Keychains/login.keychain-db
-sudo sysadminctl -autologin set -userName admin -password "$new_password"
+echo "$auto_login_secret" | base64 -d | sudo tee /etc/kcpassword >/dev/null
+sudo chmod 600 /etc/kcpassword
 sudo spctl --global-enable
 spctl --status | grep -q 'assessments enabled'
 printf 'PasswordAuthentication no\nKbdInteractiveAuthentication no\n' |

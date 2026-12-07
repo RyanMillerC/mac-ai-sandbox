@@ -40,4 +40,11 @@ assert exit_code != 0 and "delete" in calls, (exit_code, calls)
 for bad_input in [{"password": "admin"}, {"public_key": "not a key"}, {"public_key": ""}]:
     exit_code, calls = run_vm_create("LOCKED-DOWN", **bad_input)
     assert exit_code != 0 and "clone" not in calls, (bad_input, exit_code, calls)
+# "admin" is what the image ships: 12 bytes, as seen on the VM.
+CIPHER_KEY = bytes.fromhex("7d895223d2bcddeaa3b91f")
+for password in ["admin", "abcdefghijkl", VALID_PASSWORD]:
+    encoded = subprocess.run([SCRIPT.with_name("kcpassword")], input=password.encode(),
+                             capture_output=True, check=True).stdout
+    decoded = bytes(byte ^ CIPHER_KEY[index % len(CIPHER_KEY)] for index, byte in enumerate(encoded))
+    assert len(encoded) % 12 == 0 and decoded.rstrip(b"\0") == password.encode() != decoded, password
 print("vm-create: ok")
