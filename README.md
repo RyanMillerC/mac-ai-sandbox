@@ -108,7 +108,8 @@ FileVault. Then `make configure CIDER_HOST=<name>` and the manual steps.
 ## Risks to the first run
 
 - iMessage may refuse to activate in a VM.
-- The privacy prompts may not appear for commands run over SSH.
+- macOS gives no Reminders prompt over SSH, so the wrapper runs `remindctl`
+  in the desktop session: someone must be logged in. Notes over SSH is untested.
 - BlueBubbles is not notarized; macOS may block it.
 - iCloud sign-in may fail on a VM cloned from an image.
 - `vm-create` may fail turning Gatekeeper back on (it then deletes the VM).

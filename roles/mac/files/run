@@ -1,8 +1,14 @@
 #!/usr/bin/python3
 """SSH forced command: the only things the Hermes key can run on this Mac."""
 import os
+import plistlib
+import re
 import shlex
+import subprocess
 import sys
+import tempfile
+import time
+from pathlib import Path
 
 BIN = "/opt/homebrew/bin/"
 # Not allowed: "export" and "open" (files and apps on the Mac).
@@ -33,6 +39,46 @@ def parse(command):
     return None
 
 
+def run_in_desktop_session(argv, timeout_seconds=60):
+    """Run argv as a one-off launchd job in the logged-in session and relay its result.
+
+    macOS refuses Reminders access, without a prompt, to anything started by SSH.
+    """
+    domain = f"gui/{os.getuid()}"
+    with tempfile.TemporaryDirectory(dir=Path(__file__).parent) as job_dir:
+        job_dir = Path(job_dir)
+        label = f"moe.taco.cider.{job_dir.name}"
+        service = f"{domain}/{label}"
+        output, errors, job_file = job_dir / "stdout", job_dir / "stderr", job_dir / "job.plist"
+        job_file.write_bytes(plistlib.dumps({
+            "Label": label,
+            "ProgramArguments": argv,
+            "RunAtLoad": True,
+            "StandardOutPath": str(output),
+            "StandardErrorPath": str(errors),
+            "EnvironmentVariables": {"LANG": os.environ.get("LANG", "en_US.UTF-8")},
+        }))
+        subprocess.run(["launchctl", "bootstrap", domain, str(job_file)], check=True)
+        try:
+            # shortcut: polls the human-readable "launchctl print"; recheck after macOS upgrades.
+            deadline = time.monotonic() + timeout_seconds
+            while True:
+                status = subprocess.run(["launchctl", "print", service],
+                                        check=True, capture_output=True, text=True).stdout
+                exit_code = re.search(r"last exit code = (\d+)", status)
+                if exit_code:
+                    break
+                if time.monotonic() > deadline:
+                    print("cider: timed out (is a prompt waiting on the Mac's screen?)", file=sys.stderr)
+                    return 124
+                time.sleep(0.2)
+            sys.stdout.write(output.read_text())
+            sys.stderr.write(errors.read_text())
+            return int(exit_code.group(1))
+        finally:
+            subprocess.run(["launchctl", "bootout", service], capture_output=True)
+
+
 if __name__ == "__main__":
     args = parse(os.environ.get("SSH_ORIGINAL_COMMAND", ""))
     if args is None:
@@ -40,4 +86,6 @@ if __name__ == "__main__":
         sys.exit(126)
     os.environ["PATH"] = BIN + ":/usr/bin:/bin"
     os.environ.setdefault("LANG", "en_US.UTF-8")
+    if args[0] == BIN + "remindctl":
+        sys.exit(run_in_desktop_session(args))
     os.execv(args[0], args)
