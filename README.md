@@ -59,7 +59,8 @@ image's passwordless sudo.
 
 ## Manual steps
 
-Apple requires a person for these. Do them in the VM window.
+Apple requires a person for these. Do them over Screen Sharing
+(`vnc://cider.taco.moe`, user `admin`).
 
 1. System Settings: sign in to the Apple Account (2FA). Enable iCloud for
    Reminders and Notes.

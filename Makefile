@@ -28,7 +28,7 @@ help:
 	@echo "make deps             - Install Ansible and Tart (Homebrew)"
 	@echo "make vault-edit       - Create or edit the Ansible Vault file"
 	@echo "make vm-create        - Clone and lock down the macOS VM (24 GB download)"
-	@echo "make vm-start         - Start the VM on the LAN, with a window"
+	@echo "make vm-start         - Start the VM on the LAN, headless"
 	@echo "make vm-stop          - Stop the VM"
 	@echo "make vm-delete        - Delete the VM"
 	@echo "make configure        - Configure the Mac (idempotent)"
@@ -57,9 +57,9 @@ vm-create:
 		scripts/vm-create.sh '${VM}' '${IMAGE}' '${VM_MAC}'
 	@echo "Reserve an address for ${CIDER_HOST}, MAC ${VM_MAC}, then: make vm-start"
 
-# Opens a window: you need it for the Apple Account sign-in and privacy prompts.
+# Headless: use Screen Sharing for the Apple Account sign-in and privacy prompts.
 vm-start:
-	nohup tart run --net-bridged='${IFACE}' '${VM}' > ${VM}.log 2>&1 &
+	nohup tart run --no-graphics --net-bridged='${IFACE}' '${VM}' > ${VM}.log 2>&1 &
 
 vm-stop:
 	tart stop '${VM}'
