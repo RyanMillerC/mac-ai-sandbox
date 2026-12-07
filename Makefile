@@ -14,14 +14,29 @@ PLAYBOOK := CIDER_HOST=${CIDER_HOST} ansible-playbook -i inventory/hosts.yml \
 .PHONY: help deps vault-edit vm-create vm-start vm-stop vm-delete configure permissions verify test
 
 help:
-	@echo "make deps                          - Install Ansible and Tart (Homebrew)"
-	@echo "make vault-edit                    - Create or edit the Ansible Vault file"
-	@echo "make vm-create                     - Clone and lock down the macOS VM (24 GB download)"
-	@echo "make vm-start | vm-stop | vm-delete"
-	@echo "make configure                     - Configure the Mac (idempotent)"
-	@echo "make permissions                   - Trigger the macOS privacy prompts"
-	@echo "make verify                        - End-to-end checks"
-	@echo "make test                          - Repo self-checks (no VM needed)"
+	@echo "=== VARIABLES ==========================================================================="
+	@echo
+	@echo "   CIDER_HOST:      ${CIDER_HOST}"
+	@echo "   VAULT_PASS_FILE: ${VAULT_PASS_FILE}"
+	@echo "   VAULT_FILE:      ${VAULT_FILE}"
+	@echo
+	@echo "========================================================================================="
+	@echo
+	@echo "=== COMMANDS ============================================================================"
+	@echo
+	@echo "make help             - Show this message"
+	@echo "make deps             - Install Ansible and Tart (Homebrew)"
+	@echo "make vault-edit       - Create or edit the Ansible Vault file"
+	@echo "make vm-create        - Clone and lock down the macOS VM (24 GB download)"
+	@echo "make vm-start         - Start the VM on the LAN, with a window"
+	@echo "make vm-stop          - Stop the VM"
+	@echo "make vm-delete        - Delete the VM"
+	@echo "make configure        - Configure the Mac (idempotent)"
+	@echo "make permissions      - Trigger the macOS privacy prompts"
+	@echo "make verify           - End-to-end checks"
+	@echo "make test             - Repo self-checks (no VM needed)"
+	@echo
+	@echo "========================================================================================="
 
 deps:
 	brew tap openai/tools
