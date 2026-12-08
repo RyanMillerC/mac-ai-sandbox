@@ -6,17 +6,8 @@ import subprocess
 from pathlib import Path
 from unittest import mock
 
-wrapper = runpy.run_path(str(Path(__file__).parent.parent / "roles/mac/files/run"))
-parse, run_in_desktop_session = wrapper["parse"], wrapper["run_in_desktop_session"]
-
-assert parse("remindctl add 'Buy milk; rm -rf /'") == ["/opt/homebrew/bin/remindctl", "add", "Buy milk; rm -rf /"]
-assert parse("remindctl")
-assert parse("memo notes -fl")
-assert parse("memo notes -f Work -v 2")
-for bad in ["", "id", "bash -c id", "remindctl export", "remindctl open 1", "/bin/sh", "memo",
-            "memo rem", "memo notes -e", "memo notes -ex", "memo notes -d", "memo notes -v x",
-            "memo notes -f", "remindctl add 'unclosed"]:
-    assert parse(bad) is None, bad
+wrapper = runpy.run_path(str(Path(__file__).parent.parent / "roles/mac/files/remindctl"))
+run_in_desktop_session = wrapper["run_in_desktop_session"]
 
 
 def fake_launchctl(command, **_):
@@ -33,4 +24,4 @@ with mock.patch("subprocess.run", fake_launchctl), \
         contextlib.redirect_stdout(output), contextlib.redirect_stderr(errors):
     assert run_in_desktop_session(["remindctl", "today"]) == 3
 assert (output.getvalue(), errors.getvalue()) == ("remindctl today", "warning")
-print("wrapper: ok")
+print("remindctl: ok")

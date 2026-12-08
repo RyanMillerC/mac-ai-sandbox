@@ -1,13 +1,11 @@
-# Runs each tool once over SSH through the wrapper, so macOS asks for access.
+# Runs each tool once over SSH, so macOS asks for access.
 # Click Allow in the VM window, then run this again.
 - name: Trigger the macOS privacy prompts
   hosts: mac
   gather_facts: false
   tasks:
     - name: Touch Reminders and Notes
-      ansible.builtin.command: "/Users/{{ ansible_user }}/.cider/run"
-      environment:
-        SSH_ORIGINAL_COMMAND: "{{ item }}"
+      ansible.builtin.command: "/bin/zsh -c '{{ item }}'"
       loop:
         - remindctl authorize
         - remindctl status

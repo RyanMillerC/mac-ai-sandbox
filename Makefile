@@ -77,6 +77,6 @@ verify:
 	${PLAYBOOK} playbooks/verify.yml
 
 test:
-	python3 tests/test_wrapper.py
+	python3 tests/test_remindctl.py
 	python3 tests/test_vm_create.py
 	for p in playbooks/*.yml; do ansible-playbook -i inventory/hosts.yml --syntax-check $$p || exit 1; done

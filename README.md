@@ -6,7 +6,7 @@ Tart VM for testing, a physical Mac later. The machine is named `cider`.
 This repo configures the Mac only. It never logs in to the Hermes host.
 
 - iMessage: [BlueBubbles](https://bluebubbles.app) server
-- Reminders (read/write), Notes (read-only): `remindctl` and `memo` over SSH
+- Reminders and Notes: `remindctl` and `memo` over SSH
 
 **Status: never run on a Mac.** Only `make test` has run.
 
@@ -32,7 +32,7 @@ cider_password: <mac-login>
 bluebubbles_password: <api-password>
 # Your SSH public key (the one line from `cat ~/.ssh/id_rsa.pub`), quoted or not.
 cider_ssh_public_key: <public-key>
-# Optional: Hermes's SSH public key, for Reminders and Notes.
+# Optional: Hermes's SSH public key. Gives it a shell as admin.
 hermes_ssh_public_key: "ssh-ed25519 AAAA... hermes"
 ```
 
@@ -82,7 +82,7 @@ Do this on the Hermes host yourself.
   and `BLUEBUBBLES_ALLOWED_USERS`
   ([Hermes docs](https://hermes-agent.nousresearch.com/docs/user-guide/messaging/bluebubbles)).
   `cider` must be able to reach the webhook port, 8645.
-- Reminders and Notes: create an SSH key there, put its public half in the vault
+- Reminders, Notes and shell: create an SSH key there, put its public half in the vault
   as `hermes_ssh_public_key`, run `make configure`, then use
   `ssh admin@cider.taco.moe remindctl today`.
 
@@ -103,9 +103,8 @@ It does not change the account password.
 
 ## Security
 
-- Hermes can read and send iMessages, and read and change reminders. It holds
-  the BlueBubbles password, which gives full API access to Messages.
-- The Hermes SSH key runs only the commands allowed in `roles/mac/files/run`.
+- Hermes has a shell as `admin` (`sudo` still needs the password) and full API
+  access to Messages. Anyone who can prompt-inject Hermes gets the same.
 - BlueBubbles is plain HTTP, with the password in URLs. Keep it on a trusted LAN.
 - BlueBubbles is allowed to send webhooks to LAN addresses (Hermes needs it).
 - The VM disk comes from a third party (Cirrus Labs). It has Screen Sharing and

@@ -1,49 +1,19 @@
 #!/usr/bin/python3
-"""SSH forced command: the only things the Hermes key can run on this Mac."""
+"""remindctl, run in the desktop session: macOS refuses Reminders to anything started by SSH."""
 import os
 import plistlib
 import re
-import shlex
 import subprocess
 import sys
 import tempfile
 import time
 from pathlib import Path
 
-BIN = "/opt/homebrew/bin/"
-# Not allowed: "export" and "open" (files and apps on the Mac).
-REMINDCTL = {"today", "tomorrow", "week", "overdue", "upcoming", "completed", "all", "show",
-             "list", "search", "info", "add", "edit", "complete", "delete", "status", "authorize"}
-
-
-def parse(command):
-    """Return the argv to execute, or None to refuse."""
-    try:
-        argv = shlex.split(command)
-    except ValueError:
-        return None
-    if argv[:1] == ["remindctl"] and (len(argv) == 1 or argv[1] in REMINDCTL):
-        return [BIN + "remindctl"] + argv[1:]
-    # Notes are read-only: memo's write options open an editor or prompt.
-    if argv[:2] == ["memo", "notes"]:
-        rest = iter(argv[2:])
-        for arg in rest:
-            if arg in ("-fl", "--flist", "-nc", "--no-cache"):
-                continue
-            if arg in ("-f", "--folder") and next(rest, None) is not None:
-                continue
-            if arg in ("-v", "--view") and next(rest, "").isdigit():
-                continue
-            return None
-        return [BIN + "memo"] + argv[1:]
-    return None
+REMINDCTL = "/opt/homebrew/bin/remindctl"
 
 
 def run_in_desktop_session(argv, timeout_seconds=60):
-    """Run argv as a one-off launchd job in the logged-in session and relay its result.
-
-    macOS refuses Reminders access, without a prompt, to anything started by SSH.
-    """
+    """Run argv as a one-off launchd job in the logged-in session and relay its result."""
     domain = f"gui/{os.getuid()}"
     with tempfile.TemporaryDirectory(dir=Path(__file__).parent) as job_dir:
         job_dir = Path(job_dir)
@@ -80,12 +50,4 @@ def run_in_desktop_session(argv, timeout_seconds=60):
 
 
 if __name__ == "__main__":
-    args = parse(os.environ.get("SSH_ORIGINAL_COMMAND", ""))
-    if args is None:
-        print("cider: command not allowed", file=sys.stderr)
-        sys.exit(126)
-    os.environ["PATH"] = BIN + ":/usr/bin:/bin"
-    os.environ.setdefault("LANG", "en_US.UTF-8")
-    if args[0] == BIN + "remindctl":
-        sys.exit(run_in_desktop_session(args))
-    os.execv(args[0], args)
+    sys.exit(run_in_desktop_session([REMINDCTL, *sys.argv[1:]]))

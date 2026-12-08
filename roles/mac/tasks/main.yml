@@ -46,7 +46,7 @@
     content: |
       {{ cider_ssh_public_key | trim }}
       {% if hermes_ssh_public_key | trim %}
-      restrict,command="{{ ansible_facts.env.HOME }}/.cider/run" {{ hermes_ssh_public_key | trim }}
+      {{ hermes_ssh_public_key | trim }}
       {% endif %}
     mode: "0600"
 
@@ -146,11 +146,27 @@
     - { formula: steipete/tap/remindctl, bin: remindctl }
     - { formula: antoniorodr/memo/memo, bin: memo }
 
-- name: Install the command wrapper
+# Shadows Homebrew's remindctl, which gets no Reminders access over SSH.
+- name: Install the remindctl wrapper
   ansible.builtin.copy:
-    src: run
-    dest: "{{ ansible_facts.env.HOME }}/.cider/run"
+    src: remindctl
+    dest: "{{ ansible_facts.env.HOME }}/.cider/remindctl"
     mode: "0700"
+
+# zshenv is the only startup file read by "ssh host command".
+- name: Put the tools on the SSH PATH
+  ansible.builtin.blockinfile:
+    path: "{{ ansible_facts.env.HOME }}/.zshenv"
+    block: |
+      export PATH="$HOME/.cider:/opt/homebrew/bin:$PATH"
+      export LANG="${LANG:-en_US.UTF-8}"
+    create: true
+    mode: "0644"
+
+- name: Remove the old restricted-command wrapper
+  ansible.builtin.file:
+    path: "{{ ansible_facts.env.HOME }}/.cider/run"
+    state: absent
 
 # The Homebrew cask is disabled (fails Gatekeeper), so use the pinned release.
 - name: Download BlueBubbles

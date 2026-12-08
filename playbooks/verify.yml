@@ -1,8 +1,6 @@
 - name: Verify the Mac
   hosts: mac
   gather_facts: false
-  vars:
-    run: "/Users/{{ ansible_user }}/.cider/run"
   tasks:
     - name: BlueBubbles answers over the network
       ansible.builtin.uri:
@@ -20,32 +18,19 @@
       changed_when: false
       failed_when: console_user.stdout != ansible_user
 
+    # zsh -c reads zshenv, so commands resolve as they do for "ssh host command".
     - name: Create a test reminder
-      ansible.builtin.command: "{{ run }}"
-      environment:
-        SSH_ORIGINAL_COMMAND: remindctl add 'cider verify' --json
+      ansible.builtin.command: /bin/zsh -c "remindctl add 'cider verify' --json"
       register: reminder
       changed_when: true
 
     - name: Delete the test reminder
-      ansible.builtin.command: "{{ run }}"
-      environment:
-        SSH_ORIGINAL_COMMAND: "remindctl delete {{ (reminder.stdout | from_json).id }} --force"
+      ansible.builtin.command: /bin/zsh -c "remindctl delete {{ (reminder.stdout | from_json).id }} --force"
       changed_when: true
 
     - name: Notes can be listed
-      ansible.builtin.command: "{{ run }}"
-      environment:
-        SSH_ORIGINAL_COMMAND: memo notes -fl
+      ansible.builtin.command: /bin/zsh -c "memo notes -fl"
       changed_when: false
-
-    - name: Other commands are refused
-      ansible.builtin.command: "{{ run }}"
-      environment:
-        SSH_ORIGINAL_COMMAND: id
-      register: refused
-      changed_when: false
-      failed_when: refused.rc != 126
 
     - name: Report
       ansible.builtin.debug:
