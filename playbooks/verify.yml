@@ -14,6 +14,12 @@
       delay: 5
       no_log: true
 
+    - name: Someone is logged in on the desktop
+      ansible.builtin.command: stat -f %Su /dev/console
+      register: console_user
+      changed_when: false
+      failed_when: console_user.stdout != ansible_user
+
     - name: Create a test reminder
       ansible.builtin.command: "{{ run }}"
       environment:

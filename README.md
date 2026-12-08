@@ -88,10 +88,18 @@ Do this on the Hermes host yourself.
 
 ## Physical Mac
 
-Skip the `vm-*` targets. During macOS setup create the user `admin` with the
-vault's `cider_password`, turn on Remote Login, add the vault's
-`cider_ssh_public_key` to `~/.ssh/authorized_keys`, enable automatic login, disable screen lock and
-FileVault. Then `make configure CIDER_HOST=<name>` and the manual steps.
+Skip the `vm-*` targets.
+
+1. In macOS setup, create the user `admin` with the vault's `cider_password`.
+   Leave FileVault off.
+2. System Settings: turn on Remote Login and Screen Sharing, and set "Require
+   password after screen saver begins" to Never.
+3. First run: `make configure CIDER_HOST=<name> ARGS=-k` (asks for the password;
+   installs your SSH key). Later runs omit `ARGS=-k`.
+4. Reboot, do the manual steps above, then `make verify CIDER_HOST=<name>`.
+
+`make configure` owns `~/.ssh/authorized_keys`: it holds only the two vault keys.
+It does not change the account password.
 
 ## Security
 

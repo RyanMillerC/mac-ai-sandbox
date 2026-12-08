@@ -68,7 +68,7 @@ vm-delete:
 	tart delete '${VM}'
 
 configure:
-	${PLAYBOOK} playbooks/configure.yml
+	${PLAYBOOK} ${ARGS} playbooks/configure.yml
 
 permissions:
 	${PLAYBOOK} playbooks/permissions.yml

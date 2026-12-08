@@ -19,6 +19,37 @@
 - name: Gather facts
   ansible.builtin.setup:
 
+# Auto-login cannot work with FileVault on.
+- name: Check that FileVault is off
+  ansible.builtin.command: fdesetup status
+  register: filevault
+  changed_when: false
+  failed_when: "'FileVault is Off' not in filevault.stdout"
+
+# Guards against locking yourself out: password SSH is turned off below.
+- name: Check the SSH public key
+  ansible.builtin.assert:
+    that: cider_ssh_public_key is match('(ssh-ed25519|ssh-rsa|ecdsa-sha2-)')
+    quiet: true
+
+- name: Create the SSH and bridge directories
+  ansible.builtin.file:
+    path: "{{ ansible_facts.env.HOME }}/{{ item }}"
+    state: directory
+    mode: "0700"
+  loop: [.ssh, .cider, Library/LaunchAgents]
+
+# The whole file is managed, so replaced or removed keys lose access.
+- name: Set the allowed SSH keys
+  ansible.builtin.copy:
+    dest: "{{ ansible_facts.env.HOME }}/.ssh/authorized_keys"
+    content: |
+      {{ cider_ssh_public_key | trim }}
+      {% if hermes_ssh_public_key | trim %}
+      restrict,command="{{ ansible_facts.env.HOME }}/.cider/run" {{ hermes_ssh_public_key | trim }}
+      {% endif %}
+    mode: "0600"
+
 # The VM image ships with this; Ansible uses the become password instead.
 - name: Turn off passwordless sudo
   become: true
@@ -34,6 +65,54 @@
       PasswordAuthentication no
       KbdInteractiveAuthentication no
     mode: "0644"
+
+- name: Check Gatekeeper
+  ansible.builtin.command: spctl --status
+  register: gatekeeper
+  changed_when: false
+  failed_when: false
+
+- name: Turn on Gatekeeper
+  become: true
+  ansible.builtin.command: spctl --global-enable
+  when: "'assessments enabled' not in gatekeeper.stdout"
+
+- name: Encode the auto-login password
+  ansible.builtin.shell: "'{{ playbook_dir }}/../scripts/kcpassword' | base64 | tr -d '\\n'"
+  args:
+    stdin: "{{ cider_password }}"
+    stdin_add_newline: false
+  delegate_to: localhost
+  register: encoded_password
+  changed_when: false
+  no_log: true
+
+- name: Read the saved auto-login password
+  become: true
+  ansible.builtin.slurp:
+    src: /etc/kcpassword
+  register: saved_password
+  failed_when: false
+  no_log: true
+
+- name: Save the auto-login password
+  become: true
+  ansible.builtin.shell: umask 077 && base64 -d > /etc/kcpassword
+  args:
+    stdin: "{{ encoded_password.stdout }}"
+  when: saved_password.content | default('') != encoded_password.stdout
+  no_log: true
+
+- name: Check the auto-login user
+  ansible.builtin.command: defaults read /Library/Preferences/com.apple.loginwindow autoLoginUser
+  register: auto_login_user
+  changed_when: false
+  failed_when: false
+
+- name: Set the auto-login user
+  become: true
+  ansible.builtin.command: defaults write /Library/Preferences/com.apple.loginwindow autoLoginUser {{ ansible_user }}
+  when: auto_login_user.stdout != ansible_user
 
 - name: Read the power settings
   ansible.builtin.command: pmset -g custom
@@ -67,49 +146,45 @@
     - { formula: steipete/tap/remindctl, bin: remindctl }
     - { formula: antoniorodr/memo/memo, bin: memo }
 
-- name: Create the bridge directories
-  ansible.builtin.file:
-    path: "{{ ansible_env.HOME }}/{{ item }}"
-    state: directory
-    mode: "0700"
-  loop: [.cider, Library/LaunchAgents]
-
 - name: Install the command wrapper
   ansible.builtin.copy:
     src: run
-    dest: "{{ ansible_env.HOME }}/.cider/run"
+    dest: "{{ ansible_facts.env.HOME }}/.cider/run"
     mode: "0700"
-
-- name: Allow the Hermes key to run the wrapper, and nothing else
-  vars:
-    forced: "{{ ansible_env.HOME }}/.cider/run"
-  ansible.builtin.lineinfile:
-    path: "{{ ansible_env.HOME }}/.ssh/authorized_keys"
-    regexp: 'command="{{ forced | regex_escape }}"'
-    line: 'restrict,command="{{ forced }}" {{ hermes_ssh_public_key | trim }}'
-    mode: "0600"
-  when: hermes_ssh_public_key | length > 0
 
 # The Homebrew cask is disabled (fails Gatekeeper), so use the pinned release.
 - name: Download BlueBubbles
   ansible.builtin.get_url:
     url: "https://github.com/BlueBubblesApp/bluebubbles-server/releases/download/v{{ bluebubbles_version }}/BlueBubbles-{{ bluebubbles_version }}-arm64-mac.zip"
-    dest: "{{ ansible_env.HOME }}/.cider/BlueBubbles-{{ bluebubbles_version }}.zip"
+    dest: "{{ ansible_facts.env.HOME }}/.cider/BlueBubbles-{{ bluebubbles_version }}.zip"
     checksum: "sha256:{{ bluebubbles_sha256 }}"
     mode: "0600"
-  register: bluebubbles_zip
 
+- name: Read the installed BlueBubbles version
+  ansible.builtin.command: defaults read /Applications/BlueBubbles.app/Contents/Info CFBundleShortVersionString
+  register: installed_bluebubbles
+  changed_when: false
+  failed_when: false
+
+# Removed first so an upgrade does not merge two versions and break the signature.
 - name: Install BlueBubbles
+  when: installed_bluebubbles.stdout != bluebubbles_version
   become: true
-  ansible.builtin.command:
-    argv: [ditto, -x, -k, "{{ bluebubbles_zip.dest }}", /Applications]
-  when: bluebubbles_zip is changed
-  notify: Restart BlueBubbles
+  block:
+    - name: Remove the old BlueBubbles
+      ansible.builtin.file:
+        path: /Applications/BlueBubbles.app
+        state: absent
+
+    - name: Unpack BlueBubbles
+      ansible.builtin.command:
+        argv: [ditto, -x, -k, "{{ ansible_facts.env.HOME }}/.cider/BlueBubbles-{{ bluebubbles_version }}.zip", /Applications]
+      notify: Restart BlueBubbles
 
 - name: Configure BlueBubbles
   ansible.builtin.template:
     src: bluebubbles.yml.j2
-    dest: "{{ ansible_env.HOME }}/bluebubbles.yml"
+    dest: "{{ ansible_facts.env.HOME }}/bluebubbles.yml"
     mode: "0600"
   no_log: true
   notify: Restart BlueBubbles
@@ -117,17 +192,30 @@
 - name: Install the BlueBubbles LaunchAgent
   ansible.builtin.template:
     src: bluebubbles.plist.j2
-    dest: "{{ ansible_env.HOME }}/Library/LaunchAgents/moe.taco.bluebubbles.plist"
+    dest: "{{ ansible_facts.env.HOME }}/Library/LaunchAgents/moe.taco.bluebubbles.plist"
     mode: "0644"
+  register: launch_agent_plist
+
+# A loaded agent keeps its old definition until it is unloaded.
+- name: Unload the changed LaunchAgent
+  ansible.builtin.command: "launchctl bootout gui/{{ ansible_facts.user_uid }}/moe.taco.bluebubbles"
+  when: launch_agent_plist is changed
+  register: bootout
+  failed_when: false
 
 - name: Check whether the LaunchAgent is loaded
-  ansible.builtin.command: "launchctl print gui/{{ ansible_user_uid }}/moe.taco.bluebubbles"
+  ansible.builtin.command: "launchctl print gui/{{ ansible_facts.user_uid }}/moe.taco.bluebubbles"
   register: agent
   changed_when: false
   failed_when: false
 
 - name: Load the LaunchAgent
   ansible.builtin.command: >-
-    launchctl bootstrap gui/{{ ansible_user_uid }}
-    {{ ansible_env.HOME }}/Library/LaunchAgents/moe.taco.bluebubbles.plist
+    launchctl bootstrap gui/{{ ansible_facts.user_uid }}
+    {{ ansible_facts.env.HOME }}/Library/LaunchAgents/moe.taco.bluebubbles.plist
   when: agent.rc != 0
+  register: bootstrap
+  # bootout finishes in the background, so an immediate bootstrap can fail.
+  until: bootstrap is succeeded
+  retries: 5
+  delay: 2
